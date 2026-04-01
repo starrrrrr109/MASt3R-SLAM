@@ -1,0 +1,58 @@
+services:
+  mast3r_dev:
+    build:
+      context: ..
+      dockerfile: docker/dockerfile # 你的 dockerfile 路徑
+    image: mast3r-slam:latest
+    container_name: mast3r_dev
+
+    # GPU
+    gpus: all
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - ROS_DOMAIN_ID=0
+
+    # GUI
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+      - ${HOME}/.Xauthority:/root/.Xauthority:ro
+
+      # checkpoints / datasets / logs
+      - ../MASt3R-SLAM/checkpoints:/workspace/MASt3R-SLAM/checkpoints:ro
+      # - ../MASt3R-SLAM/datasets:/workspace/MASt3R-SLAM/datasets:rw
+      # - ../MASt3R-SLAM/logs:/workspace/MASt3R-SLAM/logs:rw
+
+      # Enhanced MASt3R-SLAM files - automatically sync changes
+      - ../MASt3R-SLAM/resources/programs/lines.glsl:/workspace/MASt3R-SLAM/resources/programs/lines.glsl:ro
+
+      - ../MASt3R-SLAM:/workspace/MASt3R-SLAM:rw
+
+      # Runtime scripts for enhanced functionality
+      # - ./run_python_enhanced.sh:/workspace/run_python_enhanced.sh:ro
+      # - ./launch_unity_publisher.sh:/workspace/launch_unity_publisher.sh:rw
+
+      # 直接掛載 ros_node_for_stretch3（不用 docker cp）
+      - ../ros_node_for_stretch3:/workspace/ros_node_for_stretch3:rw
+      - ../test_sift:/workspace/test_sift:rw
+      
+      # udev rules for RealSense
+      - /etc/udev/rules.d:/etc/udev/rules.d:ro
+      - /run/udev:/run/udev:ro
+
+    # RealSense
+    privileged: true
+    devices:
+      - /dev:/dev
+      - /dev/bus/usb:/dev/bus/usb
+    volumes_from: []
+
+    network_mode: host
+    shm_size: "8g"
+    tty: true
+    stdin_open: true
+
+    # 預設進 bash，之後要跑程式再自己覆蓋
+    command: [ "/bin/bash" ]
